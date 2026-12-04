@@ -226,6 +226,11 @@ class OrderDetailScreen extends StatelessWidget {
               consumption: order.consumption,
               assignedMaster: order.assignedMaster,
               notes: order.notes,
+              orderId: order.orderId,
+              orderDate: order.orderDate,
+              orderStatusLabel: order.orderStatus.label,
+              billing: order.billing,
+              paymentStatus: order.paymentStatus,
             ),
             const SizedBox(height: 16),
             if (customer != null)

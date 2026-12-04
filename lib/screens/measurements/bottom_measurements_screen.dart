@@ -5,12 +5,8 @@ import '../../models/measurement_model.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
 import '../../utils/validators.dart';
-import '../../widgets/atelier_visuals.dart';
-import '../../widgets/custom_app_bar.dart';
+import '../../widgets/measurement_chrome.dart';
 import '../../widgets/measurement_field.dart';
-import '../../widgets/primary_button.dart';
-import '../../widgets/secondary_button.dart';
-import '../../widgets/status_badge.dart';
 
 /// Bottom Measurement form (Pant Length, Elastic Measurement, plus configurable fields).
 class BottomMeasurementsScreen extends StatefulWidget {
@@ -145,173 +141,166 @@ class _BottomMeasurementsScreenState extends State<BottomMeasurementsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.softIvory,
-      appBar: CustomAppBar(
+    return Form(
+      key: _formKey,
+      child: MeasurementScaffold(
         title: 'Bottom Measurements',
         subtitle:
-            '${widget.customer.name} • Bottom Size ${widget.trialBottomSize} (Inches)',
-      ),
-      body: ResponsivePageBody(
-        maxWidth: 740,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  children: [
-                    AtelierCard(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          StatusBadge.highlight(
-                            'Bottom ${widget.trialBottomSize}',
-                          ),
-                          const SizedBox(width: 8),
-                          StatusBadge.neutral('Top ${widget.trialTopSize} Ready'),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Standard Bottom Measurements',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    MeasurementField(
-                      label: 'Pant Length',
-                      controller: _pantLengthCtrl,
-                      requiredField: true,
-                      note: _fieldNotes['pantLength'],
-                      onNoteChanged: (n) => _fieldNotes['pantLength'] = n,
-                    ),
-                    const SizedBox(height: 10),
-                    MeasurementField(
-                      label: 'Elastic Measurement',
-                      controller: _elasticCtrl,
-                      requiredField: true,
-                      note: _fieldNotes['elasticMeasurement'],
-                      onNoteChanged: (n) =>
-                          _fieldNotes['elasticMeasurement'] = n,
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Additional Configurable Fields',
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        SecondaryButton(
-                          label: 'Add Field',
-                          icon: Icons.add_rounded,
-                          height: 38,
-                          onPressed: _addCustomField,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (_customFields.isEmpty)
-                      const AtelierCard(
-                        child: Text(
-                          'Optional fields like Thigh, Hip, or Ankle Opening can be added above.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.mutedCharcoal,
-                          ),
-                        ),
-                      )
-                    else
-                      for (var i = 0; i < _customFields.length; i++) ...[
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: MeasurementField(
-                                label: _customFields[i].label,
-                                controller: _customFields[i].controller,
-                                note: _customFields[i].note,
-                                onNoteChanged: (n) =>
-                                    _customFields[i].note = n,
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Remove field',
-                              onPressed: () {
-                                setState(() {
-                                  _customFields[i].controller.dispose();
-                                  _customFields.removeAt(i);
-                                });
-                              },
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                color: AppColors.crimsonRed,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    const SizedBox(height: 16),
-                    AtelierCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextFormField(
-                            controller: _notesCtrl,
-                            maxLines: 2,
-                            decoration: const InputDecoration(
-                              labelText: 'Overall Measurement Record Notes',
-                              hintText:
-                                  'Fitting remarks, posture ease, heel allowance...',
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          SwitchListTile.adaptive(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text(
-                              "Save as Customer's Standard Measurements",
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            value: _saveAsStandard,
-                            activeTrackColor: AppColors.crimsonRed,
-                            onChanged: (v) =>
-                                setState(() => _saveAsStandard = v),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+            'Customer: ${widget.customer.customerId} • ${widget.customer.name}',
+        headerAction: MeasurementOutlinePillButton(
+          label: 'Add Field',
+          icon: Icons.add_rounded,
+          onPressed: _addCustomField,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+          children: [
+            MeasurementSummaryBanner(
+              badgeText: 'Top ${widget.trialTopSize}',
+              badgeIcon: Icons.checkroom_rounded,
+              badgeActive: false,
+              onBadgeTap: () => Navigator.of(context).pop(),
+              secondaryBadgeText: 'Bottom ${widget.trialBottomSize}',
+              secondaryBadgeIcon: Icons.height_rounded,
+              secondaryBadgeActive: true,
+            ),
+            const SizedBox(height: 18),
+            const MeasurementSectionHeader(
+              title: 'Standard Bottom Measurements',
+              icon: Icons.height_rounded,
+            ),
+            const SizedBox(height: 10),
+            MeasurementGroupCard(
+              children: [
+                MeasurementField(
+                  label: 'Pant Length',
+                  controller: _pantLengthCtrl,
+                  requiredField: true,
+                  groupedRow: true,
+                  note: _fieldNotes['pantLength'],
+                  onNoteChanged: (n) => _fieldNotes['pantLength'] = n,
                 ),
+                MeasurementField(
+                  label: 'Elastic Measurement',
+                  controller: _elasticCtrl,
+                  requiredField: true,
+                  groupedRow: true,
+                  note: _fieldNotes['elasticMeasurement'],
+                  onNoteChanged: (n) => _fieldNotes['elasticMeasurement'] = n,
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            MeasurementSectionHeader(
+              title: 'Additional Configurable Fields',
+              icon: Icons.tune_rounded,
+              trailing: MeasurementOutlinePillButton(
+                label: 'Add Field',
+                icon: Icons.add_rounded,
+                onPressed: _addCustomField,
               ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                decoration: const BoxDecoration(
-                  color: AppColors.cardWhite,
-                  border: Border(top: BorderSide(color: AppColors.warmGreige)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: PrimaryButton(
-                    label: 'Save Complete Measurement Profile',
-                    icon: Icons.check_circle_outline_rounded,
-                    onPressed: _saveAll,
+            ),
+            const SizedBox(height: 10),
+            if (_customFields.isEmpty)
+              const MeasurementGroupCard(
+                padding: EdgeInsets.all(16),
+                children: [
+                  Text(
+                    'Optional fields like Thigh, Hip, or Ankle Opening can be added using Add Field.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.subtleText,
+                    ),
+                  ),
+                ],
+              )
+            else
+              MeasurementGroupCard(
+                children: [
+                  for (var i = 0; i < _customFields.length; i++)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: MeasurementField(
+                            label: _customFields[i].label,
+                            controller: _customFields[i].controller,
+                            groupedRow: true,
+                            note: _customFields[i].note,
+                            onNoteChanged: (n) => _customFields[i].note = n,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Remove field',
+                          onPressed: () {
+                            setState(() {
+                              _customFields[i].controller.dispose();
+                              _customFields.removeAt(i);
+                            });
+                          },
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 19,
+                            color: AppColors.errorRed,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            const SizedBox(height: 18),
+            MeasurementGroupCard(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+              children: [
+                TextFormField(
+                  controller: _notesCtrl,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: 'Overall Measurement Record Notes',
+                    hintText: 'Fitting remarks, posture ease, heel allowance...',
+                    filled: true,
+                    fillColor: const Color(0xFFFAF8FE),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFE9E0F7)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFE9E0F7)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.royalPurple,
+                        width: 1.4,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    "Save as Customer's Standard Measurements",
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.obsidianDark,
+                    ),
+                  ),
+                  value: _saveAsStandard,
+                  activeTrackColor: AppColors.royalPurple,
+                  onChanged: (v) => setState(() => _saveAsStandard = v),
+                ),
+              ],
+            ),
+          ],
+        ),
+        bottomBar: MeasurementBottomBar(
+          child: MeasurementPrimaryPillButton(
+            label: 'Save Complete Measurement Profile',
+            icon: Icons.check_circle_outline_rounded,
+            onPressed: _saveAll,
           ),
         ),
       ),
@@ -360,36 +349,41 @@ class _AddCustomBottomFieldDialogState
       title: const Text('Add Bottom Measurement Field'),
       content: Form(
         key: _dialogKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _labelCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Field Label *',
-                hintText: 'e.g. Thigh, Hip, Knee, Flare',
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _labelCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Field Label *',
+                  hintText: 'e.g. Thigh, Hip, Ankle Opening',
+                ),
+                validator: (v) =>
+                    AppValidators.requiredText(v, fieldName: 'Field label'),
               ),
-              validator: (v) =>
-                  AppValidators.requiredText(v, fieldName: 'Label'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _valueCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Measurement (in) *',
-                hintText: 'e.g. 22.5',
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _valueCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Measurement (in) *',
+                  hintText: 'e.g. 14.5',
+                ),
+                validator: (v) =>
+                    AppValidators.requiredMeasurement(v, label: 'Measurement'),
               ),
-              validator: (v) =>
-                  AppValidators.requiredMeasurement(v, label: 'Measurement'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _noteCtrl,
-              decoration: const InputDecoration(labelText: 'Note (Optional)'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Note (optional)',
+                  hintText: 'e.g. Comfort fit around ankle',
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -399,15 +393,14 @@ class _AddCustomBottomFieldDialogState
         ),
         ElevatedButton(
           onPressed: () {
-            if (_dialogKey.currentState?.validate() ?? false) {
-              Navigator.of(context).pop(
-                CustomMeasurementField(
-                  label: _labelCtrl.text.trim(),
-                  value: double.parse(_valueCtrl.text.trim()),
-                  note: _noteCtrl.text.trim(),
-                ),
-              );
-            }
+            if (!(_dialogKey.currentState?.validate() ?? false)) return;
+            Navigator.of(context).pop(
+              CustomMeasurementField(
+                label: _labelCtrl.text.trim(),
+                value: double.parse(_valueCtrl.text.trim()),
+                note: _noteCtrl.text.trim(),
+              ),
+            );
           },
           child: const Text('Add Field'),
         ),

@@ -38,6 +38,20 @@ class MeasurementService extends ChangeNotifier {
     notifyListeners();
   }
 
+  void replaceAll({
+    required List<MeasurementModel> records,
+    required List<CustomerFabricModel> customerFabrics,
+    bool notify = true,
+  }) {
+    _records
+      ..clear()
+      ..addAll(records);
+    _customerFabrics
+      ..clear()
+      ..addAll(customerFabrics);
+    if (notify) notifyListeners();
+  }
+
   TopMeasurements topTemplateForSize(String trialSize) =>
       SizeTemplates.topForSize(trialSize);
 
@@ -210,6 +224,20 @@ class MeasurementService extends ChangeNotifier {
     _customerFabrics.insert(0, entry);
     notifyListeners();
     return entry;
+  }
+
+  CustomerFabricModel updateCustomerFabric(CustomerFabricModel fabric) {
+    final idx = _customerFabrics.indexWhere((f) => f.id == fabric.id);
+    final updated = fabric.copyWith(
+      recordedAt: fabric.recordedAt ?? DateTime.now(),
+    );
+    if (idx != -1) {
+      _customerFabrics[idx] = updated;
+    } else {
+      _customerFabrics.insert(0, updated);
+    }
+    notifyListeners();
+    return updated;
   }
 
   void removeCustomerFabric(String id) {

@@ -4,9 +4,7 @@ import '../../models/customer_model.dart';
 import '../../models/measurement_model.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
-import '../../widgets/atelier_visuals.dart';
-import '../../widgets/custom_app_bar.dart';
-import '../../widgets/primary_button.dart';
+import '../../widgets/measurement_chrome.dart';
 import '../../widgets/status_badge.dart';
 import 'top_measurements_screen.dart';
 
@@ -90,166 +88,120 @@ class _TrialSizeSelectionScreenState extends State<TrialSizeSelectionScreen> {
     final topPreview = measurementSvc.topTemplateForSize(_topSize);
     final bottomPreview = measurementSvc.bottomTemplateForSize(_bottomSize);
 
-    return Scaffold(
-      backgroundColor: AppColors.softIvory,
-      appBar: CustomAppBar(
-        title: 'Trial Sample Size',
-        subtitle: '${widget.customer.customerId} • ${widget.customer.name}',
-      ),
-      body: ResponsivePageBody(
-        maxWidth: 740,
+    return MeasurementScaffold(
+      title: 'Trial Sample Size',
+      subtitle: 'Customer: ${widget.customer.customerId} • ${widget.customer.name}',
+      maxWidth: 740,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.isPostRegistrationFlow)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: AtelierCard(
-                          backgroundColor: AppColors.statusConfirmedBg,
-                          borderColor: AppColors.statusConfirmed
-                              .withValues(alpha: 0.3),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.check_circle_outline_rounded,
-                                color: AppColors.statusConfirmed,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Customer ${widget.customer.customerId} registered. Select Top & Bottom trial samples to prefill measurements.',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.charcoalBlack,
-                                  ),
-                                ),
-                              ),
-                            ],
+            MeasurementSummaryBanner(
+              badgeText: 'Top $_topSize / $_bottomSize',
+              badgeIcon: Icons.straighten_rounded,
+              metric1Icon: Icons.layers_outlined,
+              metric1Text: 'Unit: Inches (in)',
+              metric2Icon: Icons.checkroom_outlined,
+              metric2Text: '23 Top + 2 Bottom',
+            ),
+            const SizedBox(height: 16),
+            if (widget.isPostRegistrationFlow)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.statusConfirmedBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.statusConfirmed.withValues(alpha: 0.28),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.check_circle_outline_rounded,
+                        color: AppColors.statusConfirmed,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Customer ${widget.customer.customerId} registered. Select Top & Bottom trial samples to prefill measurements.',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.obsidianDark,
                           ),
                         ),
                       ),
-                    AtelierCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Expanded(
-                                child: Text(
-                                  '1. Top Trial Sample Size',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              StatusBadge.highlight('Size $_topSize'),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          _SizeGrid(
-                            selectedSize: _topSize,
-                            onSelected: (s) => setState(() => _topSize = s),
-                          ),
-                          if (_topSize == 'Custom') ...[
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _customSizeNoteCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Custom Trial Size Label / Note',
-                                hintText: 'e.g. Petite Custom L-Upper',
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 14),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.softIvory,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.warmGreige),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                _PreviewMetric(
-                                  label: 'Chest',
-                                  value: AppFormatters.inches(topPreview.chest),
-                                ),
-                                _PreviewMetric(
-                                  label: 'Waist',
-                                  value: AppFormatters.inches(topPreview.waist),
-                                ),
-                                _PreviewMetric(
-                                  label: 'Seat',
-                                  value: AppFormatters.inches(topPreview.seat),
-                                ),
-                                _PreviewMetric(
-                                  label: 'Kurti',
-                                  value: AppFormatters.inches(
-                                    topPreview.garmentLengthKurti,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                    ],
+                  ),
+                ),
+              ),
+            MeasurementSectionHeader(
+              title: '1. Top Trial Sample Size',
+              icon: Icons.checkroom_outlined,
+              trailing: StatusBadge.highlight('Size $_topSize'),
+            ),
+            const SizedBox(height: 10),
+            MeasurementGroupCard(
+              padding: const EdgeInsets.all(14),
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SizeGrid(
+                      selectedSize: _topSize,
+                      onSelected: (s) => setState(() => _topSize = s),
                     ),
-                    const SizedBox(height: 16),
-                    AtelierCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    if (_topSize == 'Custom') ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _customSizeNoteCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Custom Trial Size Label / Note',
+                          hintText: 'e.g. Petite Custom L-Upper',
+                          filled: true,
+                          fillColor: const Color(0xFFFAF8FE),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(color: Color(0xFFE9E0F7)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(color: Color(0xFFE9E0F7)),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6F1FE),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFEBE1FB)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          Row(
-                            children: [
-                              const Expanded(
-                                child: Text(
-                                  '2. Bottom Trial Sample Size',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              StatusBadge.highlight('Size $_bottomSize'),
-                            ],
+                          _PreviewMetric(
+                            label: 'Chest',
+                            value: AppFormatters.inches(topPreview.chest),
                           ),
-                          const SizedBox(height: 12),
-                          _SizeGrid(
-                            selectedSize: _bottomSize,
-                            onSelected: (s) => setState(() => _bottomSize = s),
+                          _PreviewMetric(
+                            label: 'Waist',
+                            value: AppFormatters.inches(topPreview.waist),
                           ),
-                          const SizedBox(height: 14),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.softIvory,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.warmGreige),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                _PreviewMetric(
-                                  label: 'Pant Length',
-                                  value: AppFormatters.inches(
-                                    bottomPreview.pantLength,
-                                  ),
-                                ),
-                                _PreviewMetric(
-                                  label: 'Elastic',
-                                  value: AppFormatters.inches(
-                                    bottomPreview.elasticMeasurement,
-                                  ),
-                                ),
-                              ],
+                          _PreviewMetric(
+                            label: 'Seat',
+                            value: AppFormatters.inches(topPreview.seat),
+                          ),
+                          _PreviewMetric(
+                            label: 'Kurti',
+                            value: AppFormatters.inches(
+                              topPreview.garmentLengthKurti,
                             ),
                           ),
                         ],
@@ -257,24 +209,61 @@ class _TrialSizeSelectionScreenState extends State<TrialSizeSelectionScreen> {
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(
-                color: AppColors.cardWhite,
-                border: Border(top: BorderSide(color: AppColors.warmGreige)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: PrimaryButton(
-                  label: 'Save Trial Size & Enter Measurements',
-                  icon: Icons.straighten_rounded,
-                  onPressed: _proceedToMeasurements,
+            const SizedBox(height: 18),
+            MeasurementSectionHeader(
+              title: '2. Bottom Trial Sample Size',
+              icon: Icons.height_rounded,
+              trailing: StatusBadge.highlight('Size $_bottomSize'),
+            ),
+            const SizedBox(height: 10),
+            MeasurementGroupCard(
+              padding: const EdgeInsets.all(14),
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SizeGrid(
+                      selectedSize: _bottomSize,
+                      onSelected: (s) => setState(() => _bottomSize = s),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF6F1FE),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFEBE1FB)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _PreviewMetric(
+                            label: 'Pant Length',
+                            value: AppFormatters.inches(bottomPreview.pantLength),
+                          ),
+                          _PreviewMetric(
+                            label: 'Elastic',
+                            value: AppFormatters.inches(
+                              bottomPreview.elasticMeasurement,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
+              ],
             ),
           ],
+        ),
+      ),
+      bottomBar: MeasurementBottomBar(
+        child: MeasurementPrimaryPillButton(
+          label: 'Save Trial Size & Enter Measurements',
+          icon: Icons.straighten_rounded,
+          onPressed: _proceedToMeasurements,
         ),
       ),
     );
@@ -296,19 +285,27 @@ class _SizeGrid extends StatelessWidget {
         for (final size in AppConstants.trialSizes)
           InkWell(
             onTap: () => onSelected(size),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(999),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                color: selectedSize == size
-                    ? AppColors.crimsonRed
-                    : AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(12),
+                gradient: selectedSize == size
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppColors.brightPurple,
+                          AppColors.royalPurple,
+                        ],
+                      )
+                    : null,
+                color: selectedSize == size ? null : const Color(0xFFFAF8FE),
+                borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: selectedSize == size
-                      ? AppColors.crimsonRed
-                      : AppColors.warmGreige,
+                      ? AppColors.royalPurple
+                      : const Color(0xFFE9E0F7),
                 ),
               ),
               child: Text(
@@ -318,7 +315,7 @@ class _SizeGrid extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: selectedSize == size
                       ? Colors.white
-                      : AppColors.charcoalBlack,
+                      : AppColors.obsidianDark,
                 ),
               ),
             ),
@@ -347,12 +344,11 @@ class _PreviewMetric extends StatelessWidget {
           value,
           style: const TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.charcoalBlack,
+            fontWeight: FontWeight.w800,
+            color: AppColors.obsidianDark,
           ),
         ),
       ],
     );
   }
 }
-

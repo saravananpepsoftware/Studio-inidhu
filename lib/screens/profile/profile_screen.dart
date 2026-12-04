@@ -127,7 +127,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'All customer profiles, measurements, fabric inventory, and orders are stored in local application state.',
+                    'All customer profiles, measurements, fabric inventory, and orders are saved automatically in local storage and stay available across page refreshes.',
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.4,

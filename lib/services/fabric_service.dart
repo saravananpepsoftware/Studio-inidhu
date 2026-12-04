@@ -34,6 +34,20 @@ class FabricService extends ChangeNotifier {
     notifyListeners();
   }
 
+  void replaceAll({
+    required List<FabricModel> fabrics,
+    required List<FabricSwatchModel> swatches,
+    bool notify = true,
+  }) {
+    _fabrics
+      ..clear()
+      ..addAll(fabrics);
+    _swatches
+      ..clear()
+      ..addAll(swatches);
+    if (notify) notifyListeners();
+  }
+
   List<FabricModel> searchAndFilter({
     String query = '',
     String? category,

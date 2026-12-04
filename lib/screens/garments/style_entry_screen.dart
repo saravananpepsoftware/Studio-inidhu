@@ -25,6 +25,9 @@ class StyleEntryPane extends StatefulWidget {
   final ValueChanged<bool>? onReturnExcessChanged;
   final VoidCallback? onSelectAnotherFabric;
   final ValueChanged<String>? onActiveCategoryChanged;
+  final String? initialNeckNote;
+  final String? initialSleeveNote;
+  final String? initialPantType;
 
   const StyleEntryPane({
     super.key,
@@ -38,13 +41,16 @@ class StyleEntryPane extends StatefulWidget {
     this.onReturnExcessChanged,
     this.onSelectAnotherFabric,
     this.onActiveCategoryChanged,
+    this.initialNeckNote,
+    this.initialSleeveNote,
+    this.initialPantType,
   });
 
   @override
-  State<StyleEntryPane> createState() => _StyleEntryPaneState();
+  State<StyleEntryPane> createState() => StyleEntryPaneState();
 }
 
-class _StyleEntryPaneState extends State<StyleEntryPane> {
+class StyleEntryPaneState extends State<StyleEntryPane> {
   final _formKey = GlobalKey<FormState>();
   late String _category;
   late TextEditingController _styleNameCtrl;
@@ -53,6 +59,9 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
   late TextEditingController _fabricReqCtrl;
   late TextEditingController _typePriceCtrl;
   late TextEditingController _stylePriceCtrl;
+  late TextEditingController _neckCtrl;
+  late TextEditingController _sleeveCtrl;
+  late TextEditingController _pantTypeCtrl;
   late TextEditingController _notesCtrl;
   int _qty = 1;
   String? _editingGarmentId;
@@ -74,6 +83,9 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
     _stylePriceCtrl = TextEditingController(
       text: AppFormatters.cleanNumber(meta.defaultStylePrice),
     );
+    _neckCtrl = TextEditingController(text: widget.initialNeckNote ?? '');
+    _sleeveCtrl = TextEditingController(text: widget.initialSleeveNote ?? '');
+    _pantTypeCtrl = TextEditingController(text: widget.initialPantType ?? '');
     _notesCtrl = TextEditingController();
   }
 
@@ -103,6 +115,9 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
     _fabricReqCtrl.dispose();
     _typePriceCtrl.dispose();
     _stylePriceCtrl.dispose();
+    _neckCtrl.dispose();
+    _sleeveCtrl.dispose();
+    _pantTypeCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
   }
@@ -120,6 +135,9 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
       fabricRequired: double.parse(_fabricReqCtrl.text.trim()),
       garmentTypePrice: double.tryParse(_typePriceCtrl.text.trim()) ?? 0,
       price: double.parse(_stylePriceCtrl.text.trim()),
+      neckNote: _neckCtrl.text.trim(),
+      sleeveNote: _sleeveCtrl.text.trim(),
+      pantType: _pantTypeCtrl.text.trim(),
       notes: _notesCtrl.text.trim(),
     );
 
@@ -139,10 +157,46 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
       _editingGarmentId = null;
       _styleNameCtrl.clear();
       _descCtrl.clear();
+      _neckCtrl.clear();
+      _sleeveCtrl.clear();
+      _pantTypeCtrl.clear();
       _notesCtrl.clear();
       _qty = 1;
       _applyCategoryDefaults(_category);
     });
+  }
+
+  /// Captures the currently filled style form into garments if the user taps Save
+  /// without first pressing "+ Add Garment to Order".
+  List<GarmentModel> captureUnsavedIfNeeded() {
+    if (widget.garments.isNotEmpty) return widget.garments;
+    final reqMeters = double.tryParse(_fabricReqCtrl.text.trim()) ?? 0;
+    final typePrice = double.tryParse(_typePriceCtrl.text.trim()) ?? 0;
+    final stylePrice = double.tryParse(_stylePriceCtrl.text.trim()) ?? 0;
+    final styleName = _styleNameCtrl.text.trim().isEmpty
+        ? 'Custom $_category'
+        : _styleNameCtrl.text.trim();
+    final styleNum = _styleNumCtrl.text.trim().isEmpty
+        ? '${GarmentCatalog.metaFor(_category).styleCodePrefix}-01'
+        : _styleNumCtrl.text.trim().toUpperCase();
+    final item = GarmentModel(
+      id: 'g_${DateTime.now().microsecondsSinceEpoch}',
+      category: _category,
+      styleName: styleName,
+      styleNumber: styleNum,
+      styleDescription: _descCtrl.text.trim(),
+      quantity: _qty,
+      fabricRequired: reqMeters,
+      garmentTypePrice: typePrice,
+      price: stylePrice,
+      neckNote: _neckCtrl.text.trim(),
+      sleeveNote: _sleeveCtrl.text.trim(),
+      pantType: _pantTypeCtrl.text.trim(),
+      notes: _notesCtrl.text.trim(),
+    );
+    final updated = [item];
+    widget.onGarmentsChanged(updated);
+    return updated;
   }
 
   void _loadForEditing(GarmentModel g) {
@@ -155,6 +209,9 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
       _fabricReqCtrl.text = AppFormatters.cleanNumber(g.fabricRequired);
       _typePriceCtrl.text = AppFormatters.cleanNumber(g.garmentTypePrice);
       _stylePriceCtrl.text = AppFormatters.cleanNumber(g.price);
+      _neckCtrl.text = g.neckNote;
+      _sleeveCtrl.text = g.sleeveNote;
+      _pantTypeCtrl.text = g.pantType;
       _notesCtrl.text = g.notes;
       _qty = g.quantity;
     });
@@ -393,6 +450,26 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
                             color: AppColors.mutedCharcoal,
                           ),
                         ),
+                        if (g.neckNote.isNotEmpty ||
+                            g.sleeveNote.isNotEmpty ||
+                            g.pantType.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              [
+                                if (g.neckNote.isNotEmpty) 'Neck: ${g.neckNote}',
+                                if (g.sleeveNote.isNotEmpty)
+                                  'Sleeve: ${g.sleeveNote}',
+                                if (g.pantType.isNotEmpty)
+                                  'Pant: ${g.pantType}',
+                              ].join(' • '),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.royalPurple,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -460,8 +537,9 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   initialValue: _category,
-                  decoration:
-                      const InputDecoration(labelText: 'Garment Category'),
+                  decoration: const InputDecoration(
+                    labelText: 'Top Style / Garment Type',
+                  ),
                   items: [
                     for (final cat in AppConstants.garmentCategories)
                       DropdownMenuItem(value: cat, child: Text(cat)),
@@ -472,6 +550,38 @@ class _StyleEntryPaneState extends State<StyleEntryPane> {
                       widget.onActiveCategoryChanged?.call(v);
                     }
                   },
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _neckCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Neck Design',
+                          hintText: 'Boat, Keyhole, V-neck',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _sleeveCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Sleeve Style',
+                          hintText: 'Elbow, 3/4 Puff, Full',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _pantTypeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Pant Type',
+                    hintText: 'Straight, Cigarette, Palazzo, Salwar',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Row(

@@ -53,6 +53,13 @@ class OrderService extends ChangeNotifier {
     notifyListeners();
   }
 
+  void replaceAll(List<OrderModel> items, {bool notify = true}) {
+    _orders
+      ..clear()
+      ..addAll(items);
+    if (notify) notifyListeners();
+  }
+
   String generateNextOrderId() {
     var maxNum = 0;
     for (final o in _orders) {

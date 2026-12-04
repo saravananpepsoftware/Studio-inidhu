@@ -4,10 +4,8 @@ import '../../models/customer_model.dart';
 import '../../models/measurement_model.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
-import '../../widgets/atelier_visuals.dart';
-import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
-import '../../widgets/secondary_button.dart';
+import '../../widgets/measurement_chrome.dart';
 import '../../widgets/status_badge.dart';
 import 'measurement_comparison_sheet.dart';
 import 'trial_size_selection_screen.dart';
@@ -33,14 +31,13 @@ class _MeasurementHistoryScreenState extends State<MeasurementHistoryScreen> {
         .measurementService
         .recordsForCustomer(widget.customer.customerId);
 
-    return Scaffold(
-      backgroundColor: AppColors.softIvory,
-      appBar: CustomAppBar(
-        title: 'Measurement History',
-        subtitle: '${widget.customer.customerId} • ${widget.customer.name}',
-        actions: [
-          if (records.length >= 2)
-            TextButton.icon(
+    return MeasurementScaffold(
+      title: 'Measurement History',
+      subtitle: 'Customer: ${widget.customer.customerId} • ${widget.customer.name}',
+      headerAction: records.length >= 2
+          ? MeasurementOutlinePillButton(
+              label: 'Compare',
+              icon: Icons.compare_arrows_rounded,
               onPressed: () => showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
@@ -49,48 +46,47 @@ class _MeasurementHistoryScreenState extends State<MeasurementHistoryScreen> {
                   records: records,
                 ),
               ),
-              icon: const Icon(Icons.compare_arrows_rounded, size: 18),
-              label: const Text('Compare'),
-            ),
-        ],
-      ),
-      body: ResponsivePageBody(
-        maxWidth: 780,
-        child: records.isEmpty
-            ? EmptyState(
-                icon: Icons.straighten_rounded,
-                title: 'No measurement history yet',
-                message:
-                    'Record initial measurements to start tracking fit changes over time.',
-                actionLabel: 'Add Measurement',
-                onAction: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        TrialSizeSelectionScreen(customer: widget.customer),
-                  ),
+            )
+          : null,
+      body: records.isEmpty
+          ? EmptyState(
+              icon: Icons.straighten_rounded,
+              title: 'No measurement history yet',
+              message:
+                  'Record initial measurements to start tracking fit changes over time.',
+              actionLabel: 'Add Measurement',
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      TrialSizeSelectionScreen(customer: widget.customer),
                 ),
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                itemCount: records.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (_, index) {
-                  if (index == 0) {
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: Text(
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+              itemCount: records.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, index) {
+                if (index == 0) {
+                  final latest = records.first;
+                  return Column(
+                    children: [
+                      MeasurementSummaryBanner(
+                        badgeText: '${records.length} Saved',
+                        badgeIcon: Icons.history_rounded,
+                        metric1Icon: Icons.straighten_rounded,
+                        metric1Text: 'Top ${latest.trialTopSize}',
+                        metric2Icon: Icons.layers_outlined,
+                        metric2Text: 'Unit: Inches (in)',
+                      ),
+                      const SizedBox(height: 16),
+                      MeasurementSectionHeader(
+                        title:
                             '${records.length} Preserved Record${records.length == 1 ? '' : 's'}',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        SecondaryButton(
+                        icon: Icons.timeline_rounded,
+                        trailing: MeasurementOutlinePillButton(
                           label: 'New Update',
                           icon: Icons.add_rounded,
-                          height: 40,
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => TrialSizeSelectionScreen(
@@ -99,117 +95,151 @@ class _MeasurementHistoryScreenState extends State<MeasurementHistoryScreen> {
                             ),
                           ),
                         ),
-                      ],
-                    );
-                  }
+                      ),
+                    ],
+                  );
+                }
 
-                  final record = records[index - 1];
-                  final isExpanded = _expandedRecordId == record.id ||
-                      (_expandedRecordId == null && index == 1);
-                  final topMap = record.topMeasurements.toMap();
+                final record = records[index - 1];
+                final isExpanded = _expandedRecordId == record.id ||
+                    (_expandedRecordId == null && index == 1);
+                final topMap = record.topMeasurements.toMap();
 
-                  return AtelierCard(
+                return Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  child: InkWell(
                     onTap: () => setState(() {
                       _expandedRecordId = isExpanded ? '' : record.id;
                     }),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 12,
-                              height: 12,
-                              margin: const EdgeInsets.only(top: 4),
-                              decoration: BoxDecoration(
-                                color: record.isStandard
-                                    ? AppColors.crimsonRed
-                                    : AppColors.charcoalBlack,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${AppFormatters.date(record.measurementDate)} – ${record.label}',
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 6,
-                                    runSpacing: 4,
-                                    children: [
-                                      StatusBadge.neutral(record.recordId),
-                                      StatusBadge.neutral(
-                                        'Top ${record.trialTopSize} / Bottom ${record.trialBottomSize}',
-                                      ),
-                                      if (record.isStandard)
-                                        StatusBadge.highlight('Current Standard'),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Icon(
-                              isExpanded
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
-                            ),
-                          ],
-                        ),
-                        if (record.notes.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            record.notes,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.mutedCharcoal,
-                            ),
+                    borderRadius: BorderRadius.circular(22),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: const Color(0xFFEEE7F8)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x0D5B17C2),
+                            blurRadius: 16,
+                            offset: Offset(0, 5),
                           ),
                         ],
-                        if (isExpanded) ...[
-                          const SizedBox(height: 12),
-                          const Divider(height: 1),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 8,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (final spec in TopMeasurements.specs)
-                                _MetricPill(
-                                  label: spec.label,
-                                  value: AppFormatters.inches(
-                                    topMap[spec.key] ?? 0,
-                                  ),
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: record.isStandard
+                                      ? const Color(0xFFF3EBFE)
+                                      : const Color(0xFFFAF8FE),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                              _MetricPill(
-                                label: 'Pant Length',
-                                value: AppFormatters.inches(
-                                  record.bottomMeasurements.pantLength,
+                                child: Icon(
+                                  record.isStandard
+                                      ? Icons.verified_outlined
+                                      : Icons.straighten_rounded,
+                                  size: 17,
+                                  color: record.isStandard
+                                      ? AppColors.royalPurple
+                                      : AppColors.mutedCharcoal,
                                 ),
                               ),
-                              _MetricPill(
-                                label: 'Elastic',
-                                value: AppFormatters.inches(
-                                  record.bottomMeasurements.elasticMeasurement,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${AppFormatters.date(record.measurementDate)} – ${record.label}',
+                                      style: const TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.obsidianDark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: [
+                                        StatusBadge.neutral(record.recordId),
+                                        StatusBadge.neutral(
+                                          'Top ${record.trialTopSize} / Bottom ${record.trialBottomSize}',
+                                        ),
+                                        if (record.isStandard)
+                                          StatusBadge.highlight(
+                                            'Current Standard',
+                                          ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
+                              ),
+                              Icon(
+                                isExpanded
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                color: AppColors.mutedCharcoal,
                               ),
                             ],
                           ),
+                          if (record.notes.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              record.notes,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.subtleText,
+                              ),
+                            ),
+                          ],
+                          if (isExpanded) ...[
+                            const SizedBox(height: 12),
+                            const Divider(
+                              height: 1,
+                              color: Color(0xFFF3EEFA),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final spec in TopMeasurements.specs)
+                                  _MetricPill(
+                                    label: spec.label,
+                                    value: AppFormatters.inches(
+                                      topMap[spec.key] ?? 0,
+                                    ),
+                                  ),
+                                _MetricPill(
+                                  label: 'Pant Length',
+                                  value: AppFormatters.inches(
+                                    record.bottomMeasurements.pantLength,
+                                  ),
+                                ),
+                                _MetricPill(
+                                  label: 'Elastic',
+                                  value: AppFormatters.inches(
+                                    record.bottomMeasurements.elasticMeasurement,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  );
-                },
-              ),
-      ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
@@ -225,19 +255,18 @@ class _MetricPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.softIvory,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.warmGreige),
+        color: const Color(0xFFF5EFFD),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFEBE1FB)),
       ),
       child: Text(
         '$label: $value',
         style: const TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: AppColors.charcoalBlack,
+          fontWeight: FontWeight.w700,
+          color: AppColors.obsidianDark,
         ),
       ),
     );
   }
 }
-

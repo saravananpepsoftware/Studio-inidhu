@@ -124,7 +124,8 @@ class _BillingPaneState extends State<BillingPane> {
       if (widget.fabricSource == FabricSource.inHouse)
         for (final f in widget.selectedFabrics)
           (
-            item: '${f.fabric.fabricName} (${f.fabric.fabricCode})',
+            item:
+                'Fabric Consumed: ${f.fabric.fabricName} (${f.fabric.fabricCode})',
             qty: AppFormatters.cleanNumber(f.totalMeters),
             unit: 'm',
             unitPrice: f.fabric.pricePerMeter,
@@ -132,25 +133,33 @@ class _BillingPaneState extends State<BillingPane> {
           )
       else
         (
-          item: 'Customer-Owned Fabric (No Fabric Charge)',
+          item: 'Total Fabric Consumed (Customer-Owned Fabric)',
           qty: AppFormatters.cleanNumber(widget.totalFabricConsumed),
           unit: 'm',
           unitPrice: 0,
           total: 0,
         ),
-      for (final g in widget.garments)
+      for (final g in widget.garments) ...[
         (
-          item: '${g.category} — ${g.styleName} (${g.styleNumber})',
+          item: 'Garment Type: ${g.category}',
+          qty: '${g.quantity}',
+          unit: 'pc',
+          unitPrice: g.garmentTypePrice,
+          total: g.totalTypePrice,
+        ),
+        (
+          item: 'Style Chosen: ${g.styleName} (${g.styleNumber})',
           qty: '${g.quantity}',
           unit: 'pc',
           unitPrice: g.price,
-          total: g.totalPrice,
+          total: g.totalStylePrice,
         ),
+      ],
       if (widget.lining.liningRequired)
         (
           item:
               'Lining (${widget.lining.liningSource.label} • ${widget.lining.liningFabricType})',
-          qty: AppFormatters.cleanNumber(widget.lining.liningQuantity),
+          qty: AppFormatters.cleanNumber(widget.lining.totalProvidedMeters),
           unit: 'm',
           unitPrice: widget.lining.liningSource == LiningSource.inHouse
               ? widget.lining.pricePerMeter
@@ -220,8 +229,8 @@ class _BillingPaneState extends State<BillingPane> {
                     DataColumn(label: Text('Style')),
                     DataColumn(label: Text('Fabric')),
                     DataColumn(label: Text('Lining')),
-                    DataColumn(label: Text('Price/m')),
-                    DataColumn(label: Text('Price/style')),
+                    DataColumn(label: Text('Type Price')),
+                    DataColumn(label: Text('Style Price')),
                   ],
                   rows: [
                     for (final g in widget.garments)
@@ -245,20 +254,16 @@ class _BillingPaneState extends State<BillingPane> {
                           ),
                           DataCell(
                             Text(
-                              widget.fabricSource == FabricSource.inHouse &&
-                                      widget.selectedFabrics.isNotEmpty
-                                  ? AppFormatters.currency(
-                                      widget.selectedFabrics.first.fabric
-                                          .pricePerMeter,
-                                      symbol: currency,
-                                    )
-                                  : 'Own',
+                              AppFormatters.currency(
+                                g.totalTypePrice,
+                                symbol: currency,
+                              ),
                             ),
                           ),
                           DataCell(
                             Text(
                               AppFormatters.currency(
-                                g.totalPrice,
+                                g.totalStylePrice,
                                 symbol: currency,
                               ),
                             ),
@@ -481,17 +486,19 @@ class _BillingPaneState extends State<BillingPane> {
                 ],
               ),
               const SizedBox(height: 12),
-              _BillSumRow('Fabric Cost', b.fabricCost, currency),
-              if (b.garmentTypeCost > 0)
-                _BillSumRow('Garment Type Price', b.garmentTypeCost, currency),
-              if (b.styleCost > 0)
-                _BillSumRow('Style Price', b.styleCost, currency),
-              if (b.garmentTypeCost == 0 && b.styleCost == 0)
+              _BillSumRow(
+                'Fabric Consumed (${AppFormatters.meters(widget.totalFabricConsumed)}) & Price',
+                b.fabricCost,
+                currency,
+              ),
+              _BillSumRow('Garment Type Price', b.garmentTypeCost, currency),
+              _BillSumRow('Style Price', b.styleCost, currency),
+              if (b.garmentTypeCost == 0 && b.styleCost == 0 && b.garmentCost > 0)
                 _BillSumRow('Garment Cost', b.garmentCost, currency),
               _BillSumRow(
                 widget.lining.allowPartBilling
-                    ? 'Lining Cost (Part-Billed Shortage)'
-                    : 'Lining Cost',
+                    ? 'Lining Price (Part-Billed Shortage)'
+                    : 'Lining Price',
                 b.liningCost,
                 currency,
               ),
@@ -607,15 +614,18 @@ class _BillSumRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13.5,
-              color: AppColors.mutedCharcoal,
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13.5,
+                color: AppColors.mutedCharcoal,
+              ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 12),
           Text(
             AppFormatters.currency(amount, symbol: currency),
             style: TextStyle(

@@ -9,6 +9,8 @@ import 'package:studio_inidhu/models/measurement_model.dart';
 import 'package:studio_inidhu/models/order_model.dart';
 import 'package:studio_inidhu/models/shawl_model.dart';
 import 'package:studio_inidhu/screens/dashboard/dashboard_screen.dart';
+import 'package:studio_inidhu/screens/fabrics/fabric_inventory_flow_pane.dart';
+import 'package:studio_inidhu/utils/atelier_pdf_generator.dart';
 import 'package:studio_inidhu/utils/constants.dart';
 import 'package:studio_inidhu/widgets/atelier_quick_actions.dart';
 import 'package:studio_inidhu/widgets/bottom_navigation.dart';
@@ -172,6 +174,71 @@ void main() {
         PaymentStatus.partiallyPaid,
       );
       ctrl.dispose();
+    });
+
+    test('Local persistence restores customers, measurements, fabrics, and settings across refresh', () {
+      String? storedJson;
+      final first = AtelierController(
+        persistLocally: true,
+        readStorage: () => storedJson,
+        writeStorage: (json) => storedJson = json,
+        clearStorage: () => storedJson = null,
+      );
+
+      final customer = first.customerService.addCustomer(
+        customerId: 'CUS-001',
+        name: 'Kalyani Devi',
+        primaryContact: '9876501234',
+        tailoringPreferences: 'Princess cut finish',
+      );
+      first.measurementService.saveMeasurementRecord(
+        customerId: customer.customerId,
+        trialTopSize: 'M',
+        trialBottomSize: 'M',
+        topMeasurements: first.measurementService.topTemplateForSize('M'),
+        bottomMeasurements: first.measurementService.bottomTemplateForSize('M'),
+      );
+      final fabric = first.fabricService.addFabric(
+        fabricName: 'Pure Linen Ivory',
+        fabricCode: 'FAB-001',
+        category: 'Running Fabrics',
+        length: 12,
+        width: 44,
+        pricePerMeter: 520,
+        stockQuantity: 12,
+        liningAvailable: true,
+        description: 'Soft breathable linen',
+        primaryColor: const Color(0xFF6A1B9A),
+        accentColor: const Color(0xFFBA68C8),
+      );
+      first.fabricService.issueSwatch(
+        fabric: fabric,
+        customerId: customer.customerId,
+        customerName: customer.name,
+      );
+      first.billingService.updateSettings(atelierName: 'Studio Inidhu Couture');
+      expect(storedJson, isNotNull);
+      first.dispose();
+
+      // Simulate full app reload / browser refresh into a brand-new controller.
+      final reloaded = AtelierController(
+        persistLocally: true,
+        readStorage: () => storedJson,
+        writeStorage: (json) => storedJson = json,
+        clearStorage: () => storedJson = null,
+      );
+      expect(reloaded.customerService.customers.length, 1);
+      expect(reloaded.customerService.customers.first.name, 'Kalyani Devi');
+      expect(reloaded.customerService.customers.first.tailoringPreferences, 'Princess cut finish');
+      expect(reloaded.measurementService.allRecords.length, 1);
+      expect(reloaded.fabricService.fabrics.length, 1);
+      expect(reloaded.fabricService.swatches.length, 1);
+      expect(reloaded.billingService.atelierName, 'Studio Inidhu Couture');
+
+      reloaded.clearAllData();
+      expect(storedJson, isNull);
+      expect(reloaded.customerService.customers, isEmpty);
+      reloaded.dispose();
     });
   });
 
@@ -356,8 +423,11 @@ void main() {
       );
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Primary Contact Number *'),
-        '9840012345',
+        '98400123456789',
       );
+      await tester.pump();
+      expect(find.text('9840012345'), findsWidgets);
+      expect(find.text('98400123456789'), findsNothing);
 
       await tester.tap(find.text('Save & Select Trial Sample Size'));
       await tester.pumpAndSettle();
@@ -477,6 +547,8 @@ void main() {
         find.text('Insufficient fabric quantity for the selected style.'),
         findsOneWidget,
       );
+      await tester.ensureVisible(find.text('Reduce Quantity'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Reduce Quantity'));
       await tester.pumpAndSettle();
       expect(find.text('Fabric quantity available.'), findsOneWidget);
@@ -499,6 +571,8 @@ void main() {
       await tester.ensureVisible(find.textContaining('Mandarin Slit Kurti'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Mandarin Slit Kurti'), findsWidgets);
+      expect(find.text('Overall Details PDF'), findsOneWidget);
+      expect(find.text('Bill PDF'), findsOneWidget);
       await tester.tap(find.text('Confirm & Continue to Billing'));
       await tester.pumpAndSettle();
 
@@ -508,6 +582,9 @@ void main() {
       expect(find.text('Part Bill'), findsOneWidget);
       expect(find.text('Full Bill'), findsOneWidget);
       expect(find.text('Invoice Breakdown'), findsOneWidget);
+      expect(find.text('Garment Type Price'), findsWidgets);
+      expect(find.text('Style Price'), findsWidgets);
+      expect(find.text('Lining Price'), findsWidgets);
       await tester.tap(find.text('Continue to Save Order'));
       await tester.pumpAndSettle();
 
@@ -519,6 +596,54 @@ void main() {
 
       expect(find.text('Order Saved Successfully'), findsOneWidget);
       expect(find.textContaining('ORD-001'), findsOneWidget);
+      expect(find.text('Overall Details PDF'), findsOneWidget);
+      expect(find.text('Bill PDF'), findsOneWidget);
+
+      final savedOrder = ctrl.orderService.orders.first;
+      final savedCustomer =
+          ctrl.customerService.getByCustomerId(savedOrder.customerId);
+      final detailsPdf = AtelierPdfGenerator.buildOverallDetailsPdf(
+        brandName: ctrl.billingService.atelierName,
+        orderId: savedOrder.orderId,
+        orderDate: savedOrder.orderDate,
+        orderStatusLabel: savedOrder.orderStatus.label,
+        customer: savedCustomer,
+        measurement: savedOrder.measurements,
+        fabricSource: savedOrder.fabricSource,
+        selectedFabrics: savedOrder.selectedFabrics,
+        customerFabrics: savedOrder.customerFabrics,
+        garments: savedOrder.garments,
+        lining: savedOrder.lining,
+        shawl: savedOrder.shawl,
+        consumption: savedOrder.consumption,
+        billing: savedOrder.billing,
+        paymentStatus: savedOrder.paymentStatus,
+        currencySymbol: ctrl.billingService.currencySymbol,
+        assignedMaster: savedOrder.assignedMaster,
+        notes: savedOrder.notes,
+      );
+      final billPdf = AtelierPdfGenerator.buildBillPdf(
+        brandName: ctrl.billingService.atelierName,
+        orderId: savedOrder.orderId,
+        orderDate: savedOrder.orderDate,
+        customer: savedCustomer,
+        fabricSource: savedOrder.fabricSource,
+        selectedFabrics: savedOrder.selectedFabrics,
+        garments: savedOrder.garments,
+        lining: savedOrder.lining,
+        shawl: savedOrder.shawl,
+        billing: savedOrder.billing,
+        paymentStatus: savedOrder.paymentStatus,
+        currencySymbol: ctrl.billingService.currencySymbol,
+      );
+      expect(String.fromCharCodes(detailsPdf.take(8)), '%PDF-1.4');
+      expect(String.fromCharCodes(billPdf.take(8)), '%PDF-1.4');
+      final billPdfText = String.fromCharCodes(billPdf);
+      expect(billPdfText, contains('Total Fabric Consumed'));
+      expect(billPdfText, contains('Total Fabric Price'));
+      expect(billPdfText, contains('Price for Garment Type Chosen'));
+      expect(billPdfText, contains('Price for Style Chosen'));
+      expect(billPdfText, contains('Price for Lining'));
       ctrl.dispose();
     });
 
@@ -569,6 +694,11 @@ void main() {
 
       await tester.tap(find.byKey(const Key('nav_fabrics')));
       await tester.pumpAndSettle();
+      expect(find.text('In-House Bolts'), findsOneWidget);
+      expect(find.text('Total Stock'), findsOneWidget);
+      expect(find.text('Add Stock'), findsOneWidget);
+      expect(find.text('Update Stock'), findsOneWidget);
+      expect(find.text('Customer Fabrics'), findsNothing);
       await tester.tap(find.byIcon(Icons.qr_code_scanner_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -596,12 +726,185 @@ void main() {
 
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('CLIENT ID CARD'), findsOneWidget);
-      expect(find.text('Measurements'), findsOneWidget);
-      expect(find.text('Orders'), findsOneWidget);
-      expect(find.text('Fabric Inventory'), findsOneWidget);
-      expect(find.text('History'), findsOneWidget);
+      expect(find.byTooltip('Edit customer'), findsNothing);
 
-      await tester.tap(find.text('Measurements'));
+      // Separate Overview Edit buttons switch only their respective field sections.
+      final overviewList = find.byType(ListView).first;
+      await tester.dragUntilVisible(
+        find.byKey(const Key('overview_edit_contact_btn')),
+        overviewList,
+        const Offset(0, -250),
+      );
+      await tester.tap(find.byKey(const Key('overview_edit_contact_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Customer Name *'), findsOneWidget);
+      expect(find.text('Save Contact'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      await tester.dragUntilVisible(
+        find.byKey(const Key('overview_edit_prefs_btn')),
+        overviewList,
+        const Offset(0, -250),
+      );
+      await tester.tap(find.byKey(const Key('overview_edit_prefs_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Tailoring Style'), findsWidgets);
+      expect(find.text('Save Preferences'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      await tester.dragUntilVisible(
+        find.text('Full Measurements View'),
+        overviewList,
+        const Offset(0, -300),
+      );
+      expect(find.text('Full Measurements View'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('overview_edit_measurements_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Top Trial Size'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Save Measurements'),
+        300,
+        scrollable: find
+            .descendant(
+              of: overviewList,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save Measurements'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.dragUntilVisible(
+        find.text('Fabrics & Swatches'),
+        overviewList,
+        const Offset(0, -300),
+      );
+      expect(find.text('Fabrics & Swatches'), findsOneWidget);
+      await tester.dragUntilVisible(
+        find.text('Orders & Billing Summary'),
+        overviewList,
+        const Offset(0, -300),
+      );
+      expect(find.text('Orders & Billing Summary'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('profile_slide_menu_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('PROFILE SECTIONS'), findsOneWidget);
+      expect(find.byKey(const Key('sidebar_section_Overview')), findsOneWidget);
+      expect(
+        find.byKey(const Key('sidebar_section_Measurements')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('sidebar_section_Fabric Details')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('sidebar_section_Final & PDF')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('sidebar_section_Fabric Inventory')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('sidebar_section_History')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('sidebar_section_Fabric Details')));
+      await tester.pumpAndSettle();
+      expect(find.text('Select Fabric Service'), findsOneWidget);
+      expect(find.text('In-house Purchase'), findsOneWidget);
+      expect(find.text('Customer Fabrics'), findsOneWidget);
+      expect(find.byTooltip('Edit customer'), findsNothing);
+
+      // Selecting In-house Purchase inside Fabric Details shows only steps 1 & 2 (no 3. Final & PDF pill).
+      await tester.tap(find.text('In-house Purchase'));
+      await tester.pumpAndSettle();
+      expect(find.text('1. In-house Fabric'), findsOneWidget);
+      expect(find.text('2. Style'), findsOneWidget);
+      expect(find.text('3. Final & PDF'), findsNothing);
+      expect(
+        ctrl.customerService.getByCustomerId('CUS-001')?.preferredFabricSource,
+        FabricSource.inHouse,
+      );
+
+      // Re-opening this customer's profile remembers the chosen fabric service without asking again.
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ananya Sundaram').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('profile_slide_menu_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sidebar_section_Fabric Details')));
+      await tester.pumpAndSettle();
+      expect(find.text('Select Fabric Service'), findsNothing);
+      expect(find.text('1. In-house Fabric'), findsOneWidget);
+
+      await tester.tap(find.text('2. Style'));
+      await tester.pumpAndSettle();
+      expect(find.text('Next: Final Page & PDFs'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Save'),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(FabricInventoryFlowPane),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Save'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(ctrl.orderService.orders.length, 1);
+      expect(ctrl.orderService.orders.first.billing.garmentTypeCost, greaterThan(0));
+      expect(find.text('Saved Fabric & Style Details'), findsOneWidget);
+      expect(find.text('Style & Garment Details'), findsOneWidget);
+      expect(find.byKey(const Key('fabric_details_edit_btn')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('fabric_details_edit_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('2. Style'), findsOneWidget);
+
+      // Leave and re-visit Customer Profile -> Fabric Details: opens in View Format, not Edit Format.
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ananya Sundaram').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('profile_slide_menu_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sidebar_section_Fabric Details')));
+      await tester.pumpAndSettle();
+      expect(find.text('Saved Fabric & Style Details'), findsOneWidget);
+      expect(find.byKey(const Key('fabric_details_edit_btn')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('profile_slide_menu_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sidebar_section_Final & PDF')));
+      await tester.pumpAndSettle();
+      expect(find.text('Final Fabric & Style Summary'), findsNothing);
+      expect(find.text('Overall Details PDF'), findsOneWidget);
+      expect(find.text('Bill PDF'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('profile_slide_menu_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sidebar_section_Fabric Inventory')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('inventory_add_own_fabric_btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('inventory_add_inhouse_fabric_btn')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('profile_slide_menu_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sidebar_section_Measurements')));
       await tester.pumpAndSettle();
       expect(find.text('PUNCHED MEASUREMENT SPEC'), findsOneWidget);
       expect(find.text('(edited)'), findsWidgets);

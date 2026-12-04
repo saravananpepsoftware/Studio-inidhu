@@ -1,3 +1,5 @@
+import 'order_model.dart';
+
 /// Represents a tailoring atelier customer and their profile preferences.
 class CustomerModel {
   final String id;
@@ -16,6 +18,7 @@ class CustomerModel {
   final String tailoringPreferences;
   final String liningPreferences;
   final String shawlPreferences;
+  final FabricSource? preferredFabricSource;
 
   const CustomerModel({
     required this.id,
@@ -34,6 +37,7 @@ class CustomerModel {
     this.tailoringPreferences = '',
     this.liningPreferences = '',
     this.shawlPreferences = '',
+    this.preferredFabricSource,
   });
 
   CustomerModel copyWith({
@@ -53,6 +57,7 @@ class CustomerModel {
     String? tailoringPreferences,
     String? liningPreferences,
     String? shawlPreferences,
+    FabricSource? preferredFabricSource,
   }) {
     return CustomerModel(
       id: id ?? this.id,
@@ -71,6 +76,8 @@ class CustomerModel {
       tailoringPreferences: tailoringPreferences ?? this.tailoringPreferences,
       liningPreferences: liningPreferences ?? this.liningPreferences,
       shawlPreferences: shawlPreferences ?? this.shawlPreferences,
+      preferredFabricSource:
+          preferredFabricSource ?? this.preferredFabricSource,
     );
   }
 }

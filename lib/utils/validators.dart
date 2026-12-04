@@ -1,6 +1,14 @@
-/// Reusable form validators for customer, measurement, fabric, and order forms.
+import 'package:flutter/services.dart';
+
+/// Reusable form validators and input formatters for customer, measurement, fabric, and order forms.
 class AppValidators {
   AppValidators._();
+
+  /// Restricts phone number inputs strictly to digits and at most 10 characters.
+  static final List<TextInputFormatter> phoneInputFormatters = [
+    FilteringTextInputFormatter.digitsOnly,
+    LengthLimitingTextInputFormatter(10),
+  ];
 
   static String? requiredText(String? value, {String fieldName = 'This field'}) {
     if (value == null || value.trim().isEmpty) {
@@ -36,7 +44,7 @@ class AppValidators {
       return null;
     }
     final digitsOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digitsOnly.length < 10 || digitsOnly.length > 13) {
+    if (digitsOnly.length != 10) {
       return 'Enter a valid 10-digit $label';
     }
     return null;

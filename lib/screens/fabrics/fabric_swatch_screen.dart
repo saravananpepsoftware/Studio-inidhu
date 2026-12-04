@@ -9,6 +9,7 @@ import '../../widgets/custom_app_bar.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/status_badge.dart';
+import 'qr_scanner_screen.dart';
 
 /// Trial Fabric Swatch Experience (~1m trial swatches issued to customers).
 class FabricSwatchScreen extends StatefulWidget {
@@ -70,6 +71,18 @@ class _FabricSwatchScreenState extends State<FabricSwatchScreen> {
         title: 'Fabric Swatch Experience',
         subtitle: 'Track ~1m trial swatches given, returned, and selected',
         actions: [
+          IconButton(
+            tooltip: 'Scan QR in Swatches',
+            onPressed: () async {
+              final scanned = await Navigator.of(context).push<FabricModel>(
+                MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+              );
+              if (scanned != null && context.mounted) {
+                _showIssueSwatchSheet(context, scanned);
+              }
+            },
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(

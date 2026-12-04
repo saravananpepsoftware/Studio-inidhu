@@ -283,6 +283,10 @@ class _QrScannerScreenState extends State<QrScannerScreen>
                           ),
                         ),
                         _MiniMetric(
+                          label: 'Length',
+                          value: AppFormatters.meters(_matchedFabric!.length),
+                        ),
+                        _MiniMetric(
                           label: 'Width',
                           value:
                               '${AppFormatters.cleanNumber(_matchedFabric!.width)}"',

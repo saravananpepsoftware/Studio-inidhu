@@ -367,6 +367,17 @@ class _OrderWorkflowScreenState extends State<OrderWorkflowScreen> {
             _showError('Please enter fabric quantity in meters.');
             return;
           }
+          if (_customerFabricDraft != null &&
+              (_customerFabricDraft!.shawlLength > 0 ||
+                  _customerFabricDraft!.shawlFabricImage.isNotEmpty) &&
+              !_shawl.shawlIncluded) {
+            _shawl = _shawl.copyWith(
+              shawlIncluded: true,
+              shawlFabric: _customerFabricDraft!.fabricDescription,
+              shawlFabricType: _customerFabricDraft!.fabricType,
+              shawlPhoto: _customerFabricDraft!.shawlFabricImage,
+            );
+          }
         }
         break;
       case 5: // Garment Type
@@ -654,6 +665,13 @@ class _OrderWorkflowScreenState extends State<OrderWorkflowScreen> {
         return _fabricSource == FabricSource.inHouse
             ? FabricSelectionPane(
                 selectedFabrics: _selectedInHouseFabrics,
+                liningRequired: _lining.liningRequired,
+                onLiningChanged: (req) => setState(() {
+                  _lining = _lining.copyWith(
+                    liningRequired: req,
+                    liningSource: LiningSource.inHouse,
+                  );
+                }),
                 onChanged: (list) =>
                     setState(() => _selectedInHouseFabrics = list),
               )
@@ -702,6 +720,15 @@ class _OrderWorkflowScreenState extends State<OrderWorkflowScreen> {
               setState(() => _returnExcessToCustomer = val),
           onSelectAnotherFabric: () => setState(() => _step = 4),
           onActiveCategoryChanged: (cat) => _activeGarmentCategory = cat,
+          initialNeckNote: _fabricSource == FabricSource.customerOwned
+              ? _customerFabricDraft?.neckDesign
+              : null,
+          initialSleeveNote: _fabricSource == FabricSource.customerOwned
+              ? _customerFabricDraft?.sleeveDesign
+              : null,
+          initialPantType: _fabricSource == FabricSource.customerOwned
+              ? _customerFabricDraft?.pantType
+              : null,
         );
       case 7:
         return LiningManagementPane(
@@ -715,6 +742,9 @@ class _OrderWorkflowScreenState extends State<OrderWorkflowScreen> {
           onChanged: (s) => setState(() => _shawl = s),
         );
       case 9:
+        _syncBillingTotals();
+        final nextOrderId =
+            AtelierScope.read(context).orderService.generateNextOrderId();
         return OrderSummaryPane(
           customer: _customer,
           measurement: _savedOrderMeasurement ?? _buildMeasurementDraft(),
@@ -730,6 +760,11 @@ class _OrderWorkflowScreenState extends State<OrderWorkflowScreen> {
           notes: _orderNotes,
           onNotesChanged: (n) => _orderNotes = n,
           onEditStep: (targetStep) => setState(() => _step = targetStep),
+          orderId: nextOrderId,
+          orderDate: DateTime.now(),
+          orderStatusLabel: _initialOrderStatus.label,
+          billing: _billing,
+          paymentStatus: _paymentStatus,
         );
       case 10:
         return BillingPane(

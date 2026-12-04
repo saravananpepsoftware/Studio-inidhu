@@ -87,44 +87,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        ChoiceChip(
-                          label: const Text('All'),
-                          selected: _selectedStatus == null,
-                          onSelected: (_) =>
-                              setState(() => _selectedStatus = null),
-                          selectedColor: AppColors.crimsonRed,
-                          labelStyle: TextStyle(
-                            color: _selectedStatus == null
-                                ? Colors.white
-                                : AppColors.charcoalBlack,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        for (final st in OrderStatus.values) ...[
-                          ChoiceChip(
-                            label: Text(st.label),
-                            selected: _selectedStatus == st,
-                            onSelected: (_) =>
-                                setState(() => _selectedStatus = st),
-                            selectedColor: AppColors.crimsonRed,
-                            labelStyle: TextStyle(
-                              color: _selectedStatus == st
-                                  ? Colors.white
-                                  : AppColors.charcoalBlack,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                      ],
-                    ),
+                  _OrderStatusFilterGrid(
+                    selectedStatus: _selectedStatus,
+                    onSelected: (status) =>
+                        setState(() => _selectedStatus = status),
                   ),
                 ],
               ),
@@ -189,6 +155,81 @@ class _OrdersScreenState extends State<OrdersScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => OrderDetailScreen(orderId: order.id),
+      ),
+    );
+  }
+}
+
+class _OrderStatusFilterGrid extends StatelessWidget {
+  final OrderStatus? selectedStatus;
+  final ValueChanged<OrderStatus?> onSelected;
+
+  const _OrderStatusFilterGrid({
+    required this.selectedStatus,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <OrderStatus?>[null, ...OrderStatus.values];
+    const cols = 3;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < items.length; i += cols) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var j = 0; j < cols; j++) ...[
+                if (j > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: i + j < items.length
+                      ? _buildButton(items[i + j])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildButton(OrderStatus? status) {
+    final isSelected = selectedStatus == status;
+    final label = status?.label ?? 'All';
+
+    return Material(
+      color: isSelected ? AppColors.royalPurple : Colors.white,
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        onTap: () => onSelected(status),
+        borderRadius: BorderRadius.circular(11),
+        child: Container(
+          height: 38,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.royalPurple
+                  : AppColors.lavenderBorder,
+            ),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: isSelected ? Colors.white : AppColors.obsidianDark,
+            ),
+          ),
+        ),
       ),
     );
   }

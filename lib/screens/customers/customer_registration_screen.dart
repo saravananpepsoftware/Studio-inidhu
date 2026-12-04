@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../app/app_state.dart';
 import '../../models/customer_model.dart';
 import '../../utils/constants.dart';
@@ -449,6 +450,8 @@ class _CustomerRegistrationScreenState
                                 labelText: 'Primary Contact Number *',
                                 hintText: 'Enter mobile number',
                                 keyboardType: TextInputType.phone,
+                                inputFormatters:
+                                    AppValidators.phoneInputFormatters,
                                 trailing: _FieldInlineSavePill(
                                   onTap: _syncPrimaryWithWhatsApp,
                                 ),
@@ -466,6 +469,8 @@ class _CustomerRegistrationScreenState
                                 labelText: 'Secondary Contact Number',
                                 hintText: 'Enter alternate number',
                                 keyboardType: TextInputType.phone,
+                                inputFormatters:
+                                    AppValidators.phoneInputFormatters,
                                 validator: (val) => AppValidators.optionalPhone(
                                   val,
                                   label: 'secondary contact',
@@ -896,6 +901,7 @@ class _WhatsAppVerificationCard extends StatelessWidget {
                           child: TextFormField(
                             controller: whatsappCtrl,
                             keyboardType: TextInputType.phone,
+                            inputFormatters: AppValidators.phoneInputFormatters,
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
@@ -1188,6 +1194,7 @@ class _RoundedFieldTile extends StatelessWidget {
   final TextInputType? keyboardType;
   final TextCapitalization capitalization;
   final int maxLines;
+  final List<TextInputFormatter>? inputFormatters;
   final Widget? trailing;
   final FormFieldValidator<String>? validator;
 
@@ -1199,6 +1206,7 @@ class _RoundedFieldTile extends StatelessWidget {
     this.keyboardType,
     this.capitalization = TextCapitalization.none,
     this.maxLines = 1,
+    this.inputFormatters,
     this.trailing,
     this.validator,
   });
@@ -1240,6 +1248,7 @@ class _RoundedFieldTile extends StatelessWidget {
             child: TextFormField(
               controller: controller,
               keyboardType: keyboardType,
+              inputFormatters: inputFormatters,
               textCapitalization: capitalization,
               maxLines: maxLines,
               style: const TextStyle(

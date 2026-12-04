@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../app/app_state.dart';
 import '../../models/order_model.dart';
 import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/atelier_visuals.dart';
+import '../../widgets/order_pdf_actions.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/secondary_button.dart';
 import '../../widgets/status_badge.dart';
@@ -22,12 +24,16 @@ class OrderConfirmationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customer = AtelierScope.of(context)
+        .customerService
+        .getByCustomerId(order.customerId);
+
     return Scaffold(
       backgroundColor: AppColors.softIvory,
       body: SafeArea(
         child: ResponsivePageBody(
           maxWidth: 620,
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -115,7 +121,12 @@ class OrderConfirmationScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
+                OrderPdfActionsCard.fromOrder(
+                  order: order,
+                  customer: customer,
+                ),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(

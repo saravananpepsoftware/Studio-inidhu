@@ -5,6 +5,8 @@ import '../services/customer_service.dart';
 import '../services/fabric_service.dart';
 import '../services/measurement_service.dart';
 import '../services/order_service.dart';
+import '../utils/atelier_state_serializer.dart';
+import '../utils/local_storage.dart';
 
 /// Notification item shown inside the atelier dashboard notification sheet.
 class AtelierNotification {
@@ -25,20 +27,37 @@ class AtelierNotification {
   });
 }
 
-/// Coordinates all local repositories and services across the application.
+/// Coordinates all local repositories, settings, and automatic local persistence.
 class AtelierController extends ChangeNotifier {
-  AtelierController()
-      : customerService = CustomerService(),
+  AtelierController({
+    this.persistLocally = false,
+    String? Function()? readStorage,
+    void Function(String json)? writeStorage,
+    VoidCallback? clearStorage,
+  })  : _readStorage = readStorage ?? (() => readPersistedState()),
+        _writeStorage =
+            writeStorage ?? ((json) => writePersistedState(json)),
+        _clearStorage = clearStorage ?? (() => clearPersistedState()),
+        customerService = CustomerService(),
         measurementService = MeasurementService(),
         fabricService = FabricService(),
         billingService = BillingService(),
         orderService = OrderService() {
-    customerService.addListener(notifyListeners);
-    measurementService.addListener(notifyListeners);
-    fabricService.addListener(notifyListeners);
-    billingService.addListener(notifyListeners);
-    orderService.addListener(notifyListeners);
+    if (persistLocally) {
+      _restoreFromStorage();
+    }
+    customerService.addListener(_onRepositoryChanged);
+    measurementService.addListener(_onRepositoryChanged);
+    fabricService.addListener(_onRepositoryChanged);
+    billingService.addListener(_onRepositoryChanged);
+    orderService.addListener(_onRepositoryChanged);
   }
+
+  final bool persistLocally;
+  final String? Function() _readStorage;
+  final void Function(String json) _writeStorage;
+  final VoidCallback _clearStorage;
+  bool _restoring = false;
 
   final CustomerService customerService;
   final MeasurementService measurementService;
@@ -48,6 +67,49 @@ class AtelierController extends ChangeNotifier {
   final List<MasterModel> _masters = [];
 
   List<MasterModel> get masters => List.unmodifiable(_masters);
+
+  void _onRepositoryChanged() {
+    if (!_restoring && persistLocally) {
+      _saveToStorage();
+    }
+    notifyListeners();
+  }
+
+  void _restoreFromStorage() {
+    _restoring = true;
+    try {
+      final raw = _readStorage();
+      if (raw != null && raw.trim().isNotEmpty) {
+        AtelierStateSerializer.decodeInto(
+          rawJson: raw,
+          customerService: customerService,
+          measurementService: measurementService,
+          fabricService: fabricService,
+          orderService: orderService,
+          billingService: billingService,
+          mastersTarget: _masters,
+        );
+      }
+    } catch (_) {
+      // Ignore corrupt storage payload cleanly without crashing startup.
+    } finally {
+      _restoring = false;
+    }
+  }
+
+  void _saveToStorage() {
+    try {
+      final encoded = AtelierStateSerializer.encode(
+        customerService: customerService,
+        measurementService: measurementService,
+        fabricService: fabricService,
+        orderService: orderService,
+        billingService: billingService,
+        masters: _masters,
+      );
+      _writeStorage(encoded);
+    } catch (_) {}
+  }
 
   void addMaster({
     required String name,
@@ -62,12 +124,12 @@ class AtelierController extends ChangeNotifier {
         phone: phone.trim(),
       ),
     );
-    notifyListeners();
+    _onRepositoryChanged();
   }
 
   void removeMaster(String id) {
     _masters.removeWhere((m) => m.id == id);
-    notifyListeners();
+    _onRepositoryChanged();
   }
 
   int _selectedNavIndex = 0;
@@ -116,21 +178,31 @@ class AtelierController extends ChangeNotifier {
   }
 
   void clearAllData() {
-    customerService.clear();
-    measurementService.clear();
-    fabricService.clear();
-    orderService.clear();
-    _masters.clear();
+    _restoring = true;
+    try {
+      customerService.clear();
+      measurementService.clear();
+      fabricService.clear();
+      orderService.clear();
+      _masters.clear();
+    } finally {
+      _restoring = false;
+    }
+    if (persistLocally) {
+      try {
+        _clearStorage();
+      } catch (_) {}
+    }
     notifyListeners();
   }
 
   @override
   void dispose() {
-    customerService.removeListener(notifyListeners);
-    measurementService.removeListener(notifyListeners);
-    fabricService.removeListener(notifyListeners);
-    billingService.removeListener(notifyListeners);
-    orderService.removeListener(notifyListeners);
+    customerService.removeListener(_onRepositoryChanged);
+    measurementService.removeListener(_onRepositoryChanged);
+    fabricService.removeListener(_onRepositoryChanged);
+    billingService.removeListener(_onRepositoryChanged);
+    orderService.removeListener(_onRepositoryChanged);
     customerService.dispose();
     measurementService.dispose();
     fabricService.dispose();

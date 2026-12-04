@@ -103,25 +103,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
                           },
                         ),
                         const SizedBox(height: 12),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          clipBehavior: Clip.none,
-                          child: Row(
-                            children: [
-                              for (var i = 0;
-                                  i < CustomerFilter.values.length;
-                                  i++) ...[
-                                if (i > 0) const SizedBox(width: 9),
-                                _CustomerFilterPill(
-                                  filter: CustomerFilter.values[i],
-                                  selected: _filter == CustomerFilter.values[i],
-                                  onTap: () => setState(
-                                    () => _filter = CustomerFilter.values[i],
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                        _CustomerFilterDropdown(
+                          selected: _filter,
+                          onSelected: (value) =>
+                              setState(() => _filter = value),
                         ),
                       ],
                     ),
@@ -180,10 +165,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
     return CustomerCard(
       customer: customer,
       onView: () => _openProfile(context, customer.customerId, initialTab: 0),
-      onEdit: () => showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => CustomerEditSheet(customer: customer),
+      onEdit: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CustomerEditSheet(customer: customer),
+        ),
       ),
     );
   }
@@ -436,21 +421,19 @@ class _CustomersSearchPill extends StatelessWidget {
   }
 }
 
-class _CustomerFilterPill extends StatelessWidget {
-  final CustomerFilter filter;
-  final bool selected;
-  final VoidCallback onTap;
+class _CustomerFilterDropdown extends StatelessWidget {
+  final CustomerFilter selected;
+  final ValueChanged<CustomerFilter> onSelected;
 
-  const _CustomerFilterPill({
-    required this.filter,
+  const _CustomerFilterDropdown({
     required this.selected,
-    required this.onTap,
+    required this.onSelected,
   });
 
-  IconData get _icon {
+  IconData _iconFor(CustomerFilter filter) {
     switch (filter) {
       case CustomerFilter.all:
-        return selected ? Icons.check_rounded : Icons.groups_outlined;
+        return Icons.groups_outlined;
       case CustomerFilter.recent:
         return Icons.access_time_rounded;
       case CustomerFilter.active:
@@ -460,58 +443,87 @@ class _CustomerFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: selected
-                ? const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.brightPurple,
-                      AppColors.royalPurple,
-                    ],
-                  )
-                : null,
-            color: selected ? null : Colors.white,
-            border: selected
-                ? null
-                : Border.all(color: const Color(0xFFECE6F6)),
-            boxShadow: [
-              BoxShadow(
-                color: selected
-                    ? const Color(0x307C2AE8)
-                    : const Color(0x0B141322),
-                blurRadius: selected ? 10 : 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
+    return PopupMenuButton<CustomerFilter>(
+      initialValue: selected,
+      tooltip: 'Filter customers',
+      onSelected: onSelected,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      itemBuilder: (_) => [
+        for (final filter in CustomerFilter.values)
+          PopupMenuItem<CustomerFilter>(
+            value: filter,
+            child: Row(
+              children: [
+                Icon(
+                  _iconFor(filter),
+                  size: 17,
+                  color: filter == selected
+                      ? AppColors.royalPurple
+                      : AppColors.obsidianDark,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    filter.label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: filter == selected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: filter == selected
+                          ? AppColors.royalPurple
+                          : AppColors.obsidianDark,
+                    ),
+                  ),
+                ),
+                if (filter == selected)
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 17,
+                    color: AppColors.royalPurple,
+                  ),
+              ],
+            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                _icon,
-                size: 15,
-                color: selected ? Colors.white : AppColors.obsidianDark,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                filter.label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? Colors.white : AppColors.obsidianDark,
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0xFFECE6F6)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0B141322),
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Icon(
+              _iconFor(selected),
+              size: 17,
+              color: AppColors.royalPurple,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                selected.label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.obsidianDark,
                 ),
               ),
-            ],
-          ),
+            ),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 19,
+              color: AppColors.mutedCharcoal,
+            ),
+          ],
         ),
       ),
     );

@@ -13,8 +13,13 @@ import 'theme.dart';
 /// Root Material 3 application configured strictly in light atelier mode.
 class StudioInidhuApp extends StatefulWidget {
   final AtelierController? controller;
+  final bool persistLocally;
 
-  const StudioInidhuApp({super.key, this.controller});
+  const StudioInidhuApp({
+    super.key,
+    this.controller,
+    this.persistLocally = false,
+  });
 
   @override
   State<StudioInidhuApp> createState() => _StudioInidhuAppState();
@@ -28,7 +33,8 @@ class _StudioInidhuAppState extends State<StudioInidhuApp> {
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
-    _controller = widget.controller ?? AtelierController();
+    _controller =
+        widget.controller ?? AtelierController(persistLocally: widget.persistLocally);
   }
 
   @override

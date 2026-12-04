@@ -750,11 +750,16 @@ class _PhotoUploadTile extends StatelessWidget {
   }
 }
 
-/// Standalone screen to record a customer-owned fabric directly into Customer Profile Inventory.
+/// Standalone screen to add or edit a customer-owned fabric directly in Customer Profile Inventory.
 class CustomerFabricScreen extends StatefulWidget {
   final CustomerModel customer;
+  final CustomerFabricModel? existingFabric;
 
-  const CustomerFabricScreen({super.key, required this.customer});
+  const CustomerFabricScreen({
+    super.key,
+    required this.customer,
+    this.existingFabric,
+  });
 
   @override
   State<CustomerFabricScreen> createState() => _CustomerFabricScreenState();
@@ -764,27 +769,37 @@ class _CustomerFabricScreenState extends State<CustomerFabricScreen> {
   final _formKey = GlobalKey<FormState>();
   late CustomerFabricModel _draft;
 
+  bool get _isEditing => widget.existingFabric != null;
+
   @override
   void initState() {
     super.initState();
-    _draft = CustomerFabricModel(
-      id: '',
-      customerId: widget.customer.customerId,
-      fabricDescription: '',
-      topLength: 2.50,
-      topWidth: 44,
-      bottomLength: 2.00,
-      bottomWidth: 44,
-    );
+    _draft = widget.existingFabric ??
+        CustomerFabricModel(
+          id: '',
+          customerId: widget.customer.customerId,
+          fabricDescription: '',
+          topLength: 2.50,
+          topWidth: 44,
+          bottomLength: 2.00,
+          bottomWidth: 44,
+        );
   }
 
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    AtelierScope.read(context).measurementService.addCustomerFabric(_draft);
+    final svc = AtelierScope.read(context).measurementService;
+    if (_isEditing) {
+      svc.updateCustomerFabric(_draft);
+    } else {
+      svc.addCustomerFabric(_draft);
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Saved own fabric to ${widget.customer.name}\'s inventory.',
+          _isEditing
+              ? 'Updated fabric details for ${widget.customer.name}.'
+              : 'Saved own fabric to ${widget.customer.name}\'s inventory.',
         ),
       ),
     );
@@ -796,7 +811,7 @@ class _CustomerFabricScreenState extends State<CustomerFabricScreen> {
     return Scaffold(
       backgroundColor: AppColors.softIvory,
       appBar: CustomAppBar(
-        title: 'Own Fabric Intake',
+        title: _isEditing ? 'Edit Own Fabric' : 'Own Fabric Intake',
         subtitle: '${widget.customer.customerId} • ${widget.customer.name}',
       ),
       body: ResponsivePageBody(
@@ -823,7 +838,9 @@ class _CustomerFabricScreenState extends State<CustomerFabricScreen> {
               child: SafeArea(
                 top: false,
                 child: PrimaryButton(
-                  label: 'Save to Customer Fabric Inventory',
+                  label: _isEditing
+                      ? 'Save Fabric Changes'
+                      : 'Save to Customer Fabric Inventory',
                   icon: Icons.check_rounded,
                   onPressed: _save,
                 ),

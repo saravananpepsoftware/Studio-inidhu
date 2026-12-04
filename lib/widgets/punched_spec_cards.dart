@@ -235,32 +235,59 @@ class PunchedMeasurementCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final spec in TopMeasurements.specs)
-                      _PunchedFieldTile(
-                        label: spec.label,
-                        value: AppFormatters.inches(topMap[spec.key] ?? 0),
-                        edited: record.editedFields.contains(spec.key),
-                      ),
-                    _PunchedFieldTile(
+                for (final section in TopMeasurements.sections) ...[
+                  Text(
+                    section.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.7,
+                      color: AppColors.royalPurple,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _PunchedSectionGrid(
+                    items: [
+                      for (final spec in TopMeasurements.specs
+                          .where((s) => s.section == section))
+                        (
+                          label: spec.label,
+                          value: AppFormatters.inches(topMap[spec.key] ?? 0),
+                          edited: record.editedFields.contains(spec.key),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                const Text(
+                  'BOTTOM MEASUREMENTS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.7,
+                    color: AppColors.royalPurple,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _PunchedSectionGrid(
+                  items: [
+                    (
                       label: 'Pant Length',
                       value: AppFormatters.inches(
                         record.bottomMeasurements.pantLength,
                       ),
                       edited: record.editedFields.contains('pantLength'),
                     ),
-                    _PunchedFieldTile(
-                      label: 'Elastic',
+                    (
+                      label: 'Elastic Measurement',
                       value: AppFormatters.inches(
                         record.bottomMeasurements.elasticMeasurement,
                       ),
-                      edited: record.editedFields.contains('elasticMeasurement'),
+                      edited:
+                          record.editedFields.contains('elasticMeasurement'),
                     ),
                     for (final custom in record.bottomMeasurements.customFields)
-                      _PunchedFieldTile(
+                      (
                         label: custom.label,
                         value: AppFormatters.inches(custom.value),
                         edited: false,
@@ -304,12 +331,45 @@ class PunchedMeasurementCard extends StatelessWidget {
   }
 }
 
+class _PunchedSectionGrid extends StatelessWidget {
+  final List<({String label, String value, bool edited})> items;
+
+  const _PunchedSectionGrid({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = constraints.maxWidth >= 520 ? 3 : 2;
+        const spacing = 8.0;
+        final tileWidth =
+            (constraints.maxWidth - (spacing * (cols - 1))) / cols;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final item in items)
+              _PunchedFieldTile(
+                width: tileWidth,
+                label: item.label,
+                value: item.value,
+                edited: item.edited,
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _PunchedFieldTile extends StatelessWidget {
+  final double width;
   final String label;
   final String value;
   final bool edited;
 
   const _PunchedFieldTile({
+    required this.width,
     required this.label,
     required this.value,
     required this.edited,
@@ -318,9 +378,10 @@ class _PunchedFieldTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: edited ? AppColors.crimsonSoft : AppColors.softSurface,
+        color: edited ? AppColors.crimsonSoft : AppColors.softIvory,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: edited ? AppColors.crimsonRed : AppColors.warmGreige,
@@ -332,18 +393,22 @@ class _PunchedFieldTile extends StatelessWidget {
         children: [
           Text(
             edited ? '$label (edited)' : label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 11,
+              height: 1.2,
               fontWeight: FontWeight.w600,
               color: edited ? AppColors.crimsonRed : AppColors.subtleText,
             ),
           ),
+          const SizedBox(height: 2),
           Text(
             value,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: edited ? AppColors.crimsonRed : AppColors.charcoalBlack,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: edited ? AppColors.crimsonRed : AppColors.obsidianDark,
             ),
           ),
         ],

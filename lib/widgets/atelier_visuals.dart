@@ -638,3 +638,106 @@ class _GarmentSilhouettePainter extends CustomPainter {
   bool shouldRepaint(covariant _GarmentSilhouettePainter oldDelegate) =>
       oldDelegate.category != category || oldDelegate.color != color;
 }
+
+/// Clean pill dropdown for filtering fabric categories (`All`, `Running Fabrics`, `Unstitched Salwar Materials`).
+class FabricCategoryDropdown extends StatelessWidget {
+  final List<String> categories;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  const FabricCategoryDropdown({
+    super.key,
+    required this.categories,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      initialValue: selected,
+      tooltip: 'Filter fabric category',
+      onSelected: onSelected,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      itemBuilder: (_) => [
+        for (final cat in categories)
+          PopupMenuItem<String>(
+            value: cat,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.layers_outlined,
+                  size: 17,
+                  color: cat == selected
+                      ? AppColors.royalPurple
+                      : AppColors.obsidianDark,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    cat,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight:
+                          cat == selected ? FontWeight.w700 : FontWeight.w500,
+                      color: cat == selected
+                          ? AppColors.royalPurple
+                          : AppColors.obsidianDark,
+                    ),
+                  ),
+                ),
+                if (cat == selected)
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 17,
+                    color: AppColors.royalPurple,
+                  ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.lavenderBorder),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0B141322),
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.layers_outlined,
+              size: 17,
+              color: AppColors.royalPurple,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                selected,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.obsidianDark,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 19,
+              color: AppColors.mutedCharcoal,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

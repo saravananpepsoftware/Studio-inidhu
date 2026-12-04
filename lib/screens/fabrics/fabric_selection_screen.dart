@@ -11,17 +11,23 @@ import '../../widgets/primary_button.dart';
 import '../../widgets/secondary_button.dart';
 import '../../widgets/status_badge.dart';
 import 'add_fabric_screen.dart';
+import 'fabric_swatch_screen.dart';
+import 'qr_scanner_screen.dart';
 
-/// Reusable In-house Fabric Selection component supporting
+/// Reusable In-house Fabric Selection component supporting QR scanning in swatches,
 /// multiple fabric selections, stock validation, and unstitched salwar material measurement splits.
 class FabricSelectionPane extends StatefulWidget {
   final List<SelectedFabricItem> selectedFabrics;
   final ValueChanged<List<SelectedFabricItem>> onChanged;
+  final bool? liningRequired;
+  final ValueChanged<bool>? onLiningChanged;
 
   const FabricSelectionPane({
     super.key,
     required this.selectedFabrics,
     required this.onChanged,
+    this.liningRequired,
+    this.onLiningChanged,
   });
 
   @override
@@ -30,6 +36,15 @@ class FabricSelectionPane extends StatefulWidget {
 
 class _FabricSelectionPaneState extends State<FabricSelectionPane> {
   String _category = 'All';
+
+  Future<void> _scanQr() async {
+    final scanned = await Navigator.of(context).push<FabricModel>(
+      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+    );
+    if (scanned != null && mounted) {
+      _openQuantitySheet(scanned);
+    }
+  }
 
   Future<void> _openQuantitySheet(
     FabricModel fabric, {
@@ -76,6 +91,32 @@ class _FabricSelectionPaneState extends State<FabricSelectionPane> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Scan QR in Swatches & Multiple 1m Skin Trial Swatches
+        Row(
+          children: [
+            Expanded(
+              child: SecondaryButton(
+                label: 'Scan QR in Swatches',
+                icon: Icons.qr_code_scanner_rounded,
+                expand: true,
+                onPressed: _scanQr,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SecondaryButton(
+                label: '1m Swatches',
+                icon: Icons.style_outlined,
+                expand: true,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const FabricSwatchScreen()),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
         // Selected Fabrics Summary
         if (widget.selectedFabrics.isNotEmpty) ...[
           AtelierCard(
@@ -126,8 +167,8 @@ class _FabricSelectionPaneState extends State<FabricSelectionPane> {
                             Text(
                               item.fabric.isUnstitchedSalwar &&
                                       item.topQuantityMeters > 0
-                                  ? 'Top ${AppFormatters.meters(item.topQuantityMeters)} + Bottom ${AppFormatters.meters(item.bottomQuantityMeters)} = ${AppFormatters.meters(item.totalMeters)}'
-                                  : '${AppFormatters.meters(item.totalMeters)} × ${AppFormatters.currency(item.fabric.pricePerMeter, symbol: currency)} = ${AppFormatters.currency(item.totalCost, symbol: currency)}',
+                                  ? 'Material: ${item.fabric.category} • U.No: ${item.fabric.fabricCode} • Stock: ${AppFormatters.meters(item.fabric.stockQuantity)}\nTop ${AppFormatters.meters(item.topQuantityMeters)} + Bottom ${AppFormatters.meters(item.bottomQuantityMeters)} + Shawl ${AppFormatters.meters(item.additionalQuantityMeters)} = ${AppFormatters.meters(item.totalMeters)}'
+                                  : 'Material: ${item.fabric.category} • U.No: ${item.fabric.fabricCode} • Stock: ${AppFormatters.meters(item.fabric.stockQuantity)}\n${AppFormatters.meters(item.totalMeters)} × ${AppFormatters.currency(item.fabric.pricePerMeter, symbol: currency)} = ${AppFormatters.currency(item.totalCost, symbol: currency)}',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.mutedCharcoal,
@@ -159,35 +200,43 @@ class _FabricSelectionPaneState extends State<FabricSelectionPane> {
                     ],
                   ),
                 ],
+                if (widget.onLiningChanged != null) ...[
+                  const Divider(height: 14),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text(
+                      'Lining Required? (Yes / No)',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      (widget.liningRequired ?? false)
+                          ? 'Yes — Configure lining meters in Step 8 (Lining)'
+                          : 'No lining needed for selected fabric',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.subtleText,
+                      ),
+                    ),
+                    value: widget.liningRequired ?? false,
+                    activeTrackColor: AppColors.royalPurple,
+                    onChanged: widget.onLiningChanged,
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(height: 14),
         ],
 
-        // Category filter
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final cat in ['All', ...AppConstants.fabricCategories]) ...[
-                ChoiceChip(
-                  label: Text(cat),
-                  selected: _category == cat,
-                  onSelected: (_) => setState(() => _category = cat),
-                  selectedColor: AppColors.crimsonRed,
-                  labelStyle: TextStyle(
-                    color: _category == cat
-                        ? Colors.white
-                        : AppColors.charcoalBlack,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12.5,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ],
-          ),
+        // Category filter dropdown
+        FabricCategoryDropdown(
+          categories: const ['All', ...AppConstants.fabricCategories],
+          selected: _category,
+          onSelected: (cat) => setState(() => _category = cat),
         ),
         const SizedBox(height: 12),
 

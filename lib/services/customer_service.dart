@@ -58,6 +58,13 @@ class CustomerService extends ChangeNotifier {
     notifyListeners();
   }
 
+  void replaceAll(List<CustomerModel> items, {bool notify = true}) {
+    _customers
+      ..clear()
+      ..addAll(items);
+    if (notify) notifyListeners();
+  }
+
   /// Generates the next sequential CUS-XXX identifier based on existing customers.
   String generateNextCustomerId() {
     var maxNum = 0;

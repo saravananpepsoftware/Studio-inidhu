@@ -12,6 +12,7 @@ import '../../utils/constants.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/atelier_visuals.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../../widgets/order_pdf_actions.dart';
 import '../../widgets/punched_spec_cards.dart';
 import '../../widgets/status_badge.dart';
 
@@ -30,6 +31,11 @@ class OrderSummaryPane extends StatelessWidget {
   final String notes;
   final ValueChanged<String>? onNotesChanged;
   final void Function(int stepIndex)? onEditStep;
+  final String? orderId;
+  final DateTime? orderDate;
+  final String? orderStatusLabel;
+  final BillingModel? billing;
+  final PaymentStatus? paymentStatus;
 
   const OrderSummaryPane({
     super.key,
@@ -46,6 +52,11 @@ class OrderSummaryPane extends StatelessWidget {
     required this.notes,
     this.onNotesChanged,
     this.onEditStep,
+    this.orderId,
+    this.orderDate,
+    this.orderStatusLabel,
+    this.billing,
+    this.paymentStatus,
   });
 
   @override
@@ -179,11 +190,11 @@ class OrderSummaryPane extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${item.fabric.fabricName} (${item.fabric.fabricCode})',
+                              '${item.fabric.fabricName} • U.No: ${item.fabric.fabricCode}',
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             Text(
-                              '${AppFormatters.meters(item.totalMeters)} • ${AppFormatters.currency(item.totalCost, symbol: currency)}',
+                              'Material: ${item.fabric.category} • Meters: ${AppFormatters.meters(item.totalMeters)} • Stock: ${AppFormatters.meters(item.fabric.stockQuantity)} • ${AppFormatters.currency(item.totalCost, symbol: currency)}',
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 color: AppColors.mutedCharcoal,
@@ -221,6 +232,13 @@ class OrderSummaryPane extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 color: AppColors.mutedCharcoal,
+                              ),
+                            ),
+                            Text(
+                              'Top Lining: ${cf.liningAvailable ? 'Yes (${AppFormatters.meters(cf.liningQuantity)})' : 'No'} • Pant Lining: ${cf.pantLiningAvailable ? 'Yes (${AppFormatters.meters(cf.pantLiningQuantity)})' : 'No'}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.subtleText,
                               ),
                             ),
                           ],
@@ -323,6 +341,24 @@ class OrderSummaryPane extends StatelessWidget {
                                 color: AppColors.mutedCharcoal,
                               ),
                             ),
+                            if (garments[i].neckNote.isNotEmpty ||
+                                garments[i].sleeveNote.isNotEmpty ||
+                                garments[i].pantType.isNotEmpty)
+                              Text(
+                                [
+                                  if (garments[i].neckNote.isNotEmpty)
+                                    'Neck: ${garments[i].neckNote}',
+                                  if (garments[i].sleeveNote.isNotEmpty)
+                                    'Sleeve: ${garments[i].sleeveNote}',
+                                  if (garments[i].pantType.isNotEmpty)
+                                    'Pant: ${garments[i].pantType}',
+                                ].join(' • '),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.royalPurple,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -433,6 +469,27 @@ class OrderSummaryPane extends StatelessWidget {
             ],
           ),
         ),
+        if (billing != null) ...[
+          const SizedBox(height: 12),
+          OrderPdfActionsCard(
+            orderId: orderId ?? 'DRAFT-ORDER',
+            orderDate: orderDate ?? DateTime.now(),
+            orderStatusLabel: orderStatusLabel ?? 'Draft Review',
+            customer: customer,
+            measurement: measurement,
+            fabricSource: fabricSource,
+            selectedFabrics: selectedFabrics,
+            customerFabrics: customerFabrics,
+            garments: garments,
+            lining: lining,
+            shawl: shawl,
+            consumption: consumption,
+            billing: billing!,
+            paymentStatus: paymentStatus ?? PaymentStatus.unpaid,
+            assignedMaster: assignedMaster,
+            notes: notes,
+          ),
+        ],
       ],
     );
   }
@@ -562,6 +619,11 @@ class OrderSummaryScreen extends StatelessWidget {
             consumption: order.consumption,
             assignedMaster: order.assignedMaster,
             notes: order.notes,
+            orderId: order.orderId,
+            orderDate: order.orderDate,
+            orderStatusLabel: order.orderStatus.label,
+            billing: order.billing,
+            paymentStatus: order.paymentStatus,
           ),
         ),
       ),
